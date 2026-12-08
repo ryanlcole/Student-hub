@@ -8,14 +8,14 @@ class Tests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         p=Path(self.tmp.name)/"snapshot.json"
-        base=dict(title="Practice",course="EET",rights="permitted",confirmed=True,enabled=True,text="Ohm's law relates voltage and current.")
+        base=dict(title="Practice",course="EET",rights="permitted",confirmed=True,enabled=True,basis="Original work I own",permissionRef="original test text",text="Ohm's law relates voltage and current.")
         p.write_text(json.dumps(dict(schema="student-hub-sources/1",sources=[
             dict(base,id="ok"),dict(base,id="off",enabled=False),
-            dict(base,id="pending",rights="pending"),dict(base,id="unconfirmed",confirmed=False)])),encoding="utf-8")
+            dict(base,id="pending",rights="pending"),dict(base,id="unconfirmed",confirmed=False),dict(base,id="missing_basis",basis=""),dict(base,id="private_url",url="https://example.com/?token=sample")])),encoding="utf-8")
         self.lib=Library(p)
     def test_gate(self):
         self.assertEqual([x["id"] for x in self.lib.list_sources()],["ok"])
-        for k in ("off","pending","unconfirmed","missing"):
+        for k in ("off","pending","unconfirmed","missing","missing_basis","private_url"):
             with self.assertRaises(ValueError): self.lib.read(k)
     def test_search(self):
         self.assertEqual(len(self.lib.search("voltage","eet")),1)
