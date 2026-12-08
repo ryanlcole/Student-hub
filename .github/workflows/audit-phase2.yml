@@ -8,7 +8,7 @@ permissions:
 jobs:
   audit:
     if: github.ref == 'refs/heads/audit/student-hub'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -40,12 +40,14 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/audit-venv"
           "$RUNNER_TEMP/audit-venv/bin/pip" install 'playwright==1.51.0' -r mcp/requirements.txt
-          "$RUNNER_TEMP/audit-venv/bin/python" -m playwright install --with-deps chromium firefox webkit
           "$RUNNER_TEMP/audit-venv/bin/pip" list --format=json > "$RUNNER_TEMP/audit-evidence/packages.json"
           "$RUNNER_TEMP/audit-venv/bin/python" - <<'PY' > "$RUNNER_TEMP/audit-evidence/licenses.json"
           import importlib.metadata as m,json
           print(json.dumps([{'name':d.metadata['Name'],'version':d.version,'license':d.metadata.get('License-Expression') or d.metadata.get('License'),'classifiers':d.metadata.get_all('Classifier') or []} for d in m.distributions()],indent=2))
           PY
+      - name: Install browsers
+        run: |
+          "$RUNNER_TEMP/audit-venv/bin/python" -m playwright install --with-deps chromium firefox webkit
       - name: Actual browser and MCP tests
         if: always()
         run: |

@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 SIZES=[(320,568),(375,667),(667,375),(768,1024),(1366,768),(1920,1080)]
-SECTIONS=['Home','Calendar','Tasks','Resources','Library','Inbox','Policies','Syllabi','Moderation','Admin','Companion','Lab','Career','Portfolio','Community','Social','Life','Literacy','Directory','Security','Teacher']
+SECTIONS=['Home','Calendar','Tasks','Resources','Library','Inbox','Policies','Syllabi','Moderation','Admin','Companion','Lab','Career','Portfolio','Community','Social','Life','Literacy','Directory','Security','Pathfinder']
 def main():
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
@@ -29,6 +29,7 @@ def main():
                             page.locator('#main').wait_for()
                             page.wait_for_function("document.querySelector('#main').textContent.trim().length > 0")
                             # Hash alone is insufficient: inspect the application lexical tab.
+                            page.wait_for_function('(s)=>tab===s',arg=section,timeout=2500)
                             actual=page.evaluate("typeof tab === 'undefined' ? null : tab")
                             assert actual==section,f'Expected {section}, rendered {actual}'
                             for theme in ('dark','light'):
@@ -43,6 +44,7 @@ def main():
                                 page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
                                 assert page.locator('#demo-footer').is_visible()
                                 if section in ('Home','Lab','Portfolio') and (w,h) in [(375,667),(667,375),(1366,768)]:
+                                    page.evaluate('window.scrollTo(0,0)')
                                     page.screenshot(path=str(a.out/f'{engine}-{w}x{h}-{section}-{theme}.png'))
                             results.append(dict(engine=engine,viewport=[w,h],section=section,status='PASS'))
                         except Exception as e: results.append(dict(engine=engine,viewport=[w,h],section=section,status='FAIL',error=str(e)))
