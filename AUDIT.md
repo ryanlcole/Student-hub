@@ -16,3 +16,9 @@
 | SH-10 | Medium | No explicit project license or complete third-party register established. Do not assume a public repo grants reuse. | Open |
 
 No institution access, network scan, scraping or real records used in this audit. Absence of violations cannot be certified from sampled code. Full dependency, history, secret and copyright review remains open. See other audit documents.
+
+## Follow-up corrections
+- SH-01: removed obsolete KSA export control and aligned export count with metadata checks.
+- SH-02: guard portfolio submission against editing held or teacher-origin records.
+- SH-11 (High data integrity): failed storage parse now blocks writes rather than overwriting unreadable state. Nested malformed data and attachment transaction recovery remain open.
+- Component tests executed; see TEST-RESULTS.md. Browser regression harness added but not executed.
