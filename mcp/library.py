@@ -26,7 +26,8 @@ class Library:
         self.sources = {}
         for s in data.get("sources", []):
             if (isinstance(s, dict) and s.get("enabled") is True
-                and s.get("confirmed") is True and s.get("rights") == "permitted"
+                and s.get("confirmed") is True and s.get("demoApproved") is True
+                and s.get("rights") == "permitted"
                 and s.get("basis") in PERMISSION_BASES
                 and isinstance(s.get("permissionRef"), str) and bool(s["permissionRef"].strip())
                 and public_url(s.get("url"))
@@ -73,10 +74,11 @@ class Library:
                     break
         return results
     def ksas(self, course=""):
-        if not isinstance(self.ksa_data,list):
+        # Public prototype: do not disclose course IDs, scores, dates or assessment evidence.
+        if course or not isinstance(self.ksa_data, list):
             return []
-        return [{"name":k.get("name",""),"type":k.get("type",""),
-                 "course":k.get("course",""),"assessments":[{"score":a.get("score"),"date":a.get("date")} for a in k.get("attempts",[]) if isinstance(a,dict)],
-                 "status":"student-reported; not independently verified"}
-                for k in self.ksa_data[:200] if isinstance(k,dict)
-                and (not course or str(k.get("course","")).casefold()==course.casefold())]
+        return [{"name": k["name"], "type": k["type"],
+                 "status": "self-reported generic learning topic, not verified mastery"}
+                for k in self.ksa_data[:200] if isinstance(k, dict)
+                and isinstance(k.get("name"), str) and 0 < len(k["name"]) <= 160
+                and k.get("type") in ("Knowledge", "Skill", "Ability")]
