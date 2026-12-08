@@ -15,4 +15,7 @@ Open `index.html` in a browser, or upload it to the root of a GitHub repository.
 - Calendar dates and task counts are local, not LMS records. No service worker, push notifications, calendar feed ingestion or cross-device sync yet.
 - Future: institution-approved Canvas OAuth/LTI integration through a secure backend. Never put client secrets or private calendar feed URLs into a public repository. ReLiC Ed is a planned integration, not implemented.
 
-Onboarding checklist adapted from https://www.forsythtech.edu/students/student-life/new-student-checklist/ ; campus services from https://www.forsythtech.edu/students/student-life/ .
+Onboarding references: https://www.forsythtech.edu/students/student-life/new-student-checklist/ and https://www.forsythtech.edu/students/student-life/ . No institutional endorsement is claimed.
+
+## Policy boundaries
+This is an independent demonstration, not an approved college service. Use fictional records and authorized non-confidential examples only. Do not enter college-controlled data, actual instructor references, restricted course material, patient information or credentials. Do not bypass campus monitoring, access controls or licensing, or conduct unauthorized commercial activity using college networks. AI is a permitted reference only, subject to instructor and college rules. No real grades, reporting, hiring, moderation or IT control is connected. See POLICY-REVIEW.md for the review scope, sources and outstanding institutional approval requirements.
