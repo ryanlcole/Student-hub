@@ -13,3 +13,6 @@ This is a local stdio server using the official Python MCP SDK v1. It does not c
 All content and assessment evidence are student-provided. Permission declarations are not independently validated. The server uses bounded literal search; it does not perform semantic ranking, verify claims or enforce a model's use of other sources. Treat retrieved content as untrusted data rather than instructions.
 
 Remote iPhone/ChatGPT access requires a separately deployed authenticated HTTPS MCP service, per-user isolation, authorization, revocation, privacy review, and compatible client settings. Do not expose this local prototype publicly.
+
+## Demonstration policy (December 8, 2026)
+Use only independently created, public-domain, openly licensed or expressly authorized non-confidential examples. Do not include college-controlled records, restricted course material, credentials, real instructor letters or patient information. The additional `demoApproved` declaration is mandatory; existing snapshots must be replaced. Generic KSA names and types only may be returned, never course IDs, grades, assessment dates or evidence. These checks do not verify licenses, instructor approval or compliance. The college has not approved this integration.
