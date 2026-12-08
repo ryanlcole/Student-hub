@@ -1,0 +1,4 @@
+student-hub-sources*.json
+__pycache__/
+.venv/
+.env
