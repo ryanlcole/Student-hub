@@ -1,0 +1,3 @@
+# Institutional demonstration readiness — HOLD
+
+This is an independent student prototype, not an official Forsyth Tech application. Source inspection established existing demo footer, local GPA, privacy notices and simulated functions. Audit branch contains initial corrections, not verified completion. No full browser/assistive-tech/MCP runtime evidence, complete source and dependency audit, institutional authorization, complete scientific validation or release signoff. No merge/deploy. Use synthetic examples only. Do not present as production-ready or policy-certified. Owner review required before any publication. See AUDIT.md, TEST-RESULTS.md and ROADMAP.md.

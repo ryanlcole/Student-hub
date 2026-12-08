@@ -13,7 +13,7 @@ def lib():
 
 @mcp.tool()
 def list_sources(course: str = "") -> list[dict]:
-    """List enabled, permission-declared sources; optional exact course filter."""
+    """List enabled, permission-declared sources; course filtering is disabled in demo v2."""
     return lib().list_sources(course)
 
 @mcp.tool()
@@ -38,12 +38,12 @@ def check_license(source_id: str) -> dict:
 
 @mcp.tool()
 def get_course_sources(course: str) -> list[dict]:
-    """List permitted sources for one named course."""
+    """Compatibility endpoint; course metadata is excluded in demo v2."""
     return lib().list_sources(course)
 
 @mcp.tool()
 def list_ksas(course: str = "") -> list[dict]:
-    """Read generic self-reported KSA topics only; no grades, dates or course records."""
+    """Compatibility endpoint; KSA export is disabled in demo v2."""
     return lib().ksas(course)
 
 if __name__ == "__main__":

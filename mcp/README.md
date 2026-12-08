@@ -16,3 +16,6 @@ Remote iPhone/ChatGPT access requires a separately deployed authenticated HTTPS 
 
 ## Demonstration policy (December 8, 2026)
 Use only independently created, public-domain, openly licensed or expressly authorized non-confidential examples. Do not include college-controlled records, restricted course material, credentials, real instructor letters or patient information. The additional `demoApproved` declaration is mandatory; existing snapshots must be replaced. Generic KSA names and types only may be returned, never course IDs, grades, assessment dates or evidence. These checks do not verify licenses, instructor approval or compliance. The college has not approved this integration.
+
+## Audit branch snapshot v2
+Only student-hub-sources/2 is accepted. Replace old snapshots; old copies remain outside revocation. No KSA or course metadata is exported. Course-filter and KSA endpoints are compatibility placeholders returning no records. User declarations and identifier checks are not permission verification. Runtime tests remain pending.

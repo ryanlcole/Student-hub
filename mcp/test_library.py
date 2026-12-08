@@ -9,7 +9,7 @@ class Tests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         p=Path(self.tmp.name)/"snapshot.json"
         base=dict(title="Practice",course="EET",rights="permitted",confirmed=True,enabled=True,demoApproved=True,basis="Original work I own",permissionRef="original test text",text="Ohm's law relates voltage and current.")
-        p.write_text(json.dumps(dict(schema="student-hub-sources/1",sources=[
+        p.write_text(json.dumps(dict(schema="student-hub-sources/2",sources=[
             dict(base,id="ok"),dict(base,id="off",enabled=False),
             dict(base,id="pending",rights="pending"),dict(base,id="unconfirmed",confirmed=False),dict(base,id="missing_basis",basis=""),dict(base,id="private_url",url="https://example.com/?token=sample"),dict(base,id="not_demo",demoApproved=False)])),encoding="utf-8")
         self.lib=Library(p)
@@ -18,11 +18,27 @@ class Tests(unittest.TestCase):
         for k in ("off","pending","unconfirmed","missing","missing_basis","private_url","not_demo"):
             with self.assertRaises(ValueError): self.lib.read(k)
     def test_search(self):
-        self.assertEqual(len(self.lib.search("voltage","eet")),1)
+        self.assertEqual(len(self.lib.search("voltage")),1)
+        self.assertEqual(self.lib.search("voltage","eet"),[])
         self.assertEqual(self.lib.search("voltage","other"),[])
     def test_bounds(self):
         with self.assertRaises(ValueError): self.lib.read("ok",0,2001)
         with self.assertRaises(ValueError): self.lib.read("ok",-1)
     def test_citation(self):
         self.assertNotIn("text",self.lib.citation("ok"))
+        self.assertNotIn("course",self.lib.citation("ok"))
+        self.assertEqual(self.lib.ksas(), [])
+    def test_malformed_and_old_snapshots(self):
+        p=Path(self.tmp.name)/"invalid.json"
+        for payload in (dict(schema="student-hub-sources/1",sources=[]), dict(schema="student-hub-sources/2",sources={}), dict(schema="student-hub-sources/2",sources=None)):
+            p.write_text(json.dumps(payload),encoding="utf-8")
+            with self.assertRaises(ValueError): Library(p)
+    def test_untrusted_metadata(self):
+        p=Path(self.tmp.name)/"metadata.json"
+        base=dict(id="safe",title="Practice",rights="permitted",confirmed=True,enabled=True,demoApproved=True,basis="Original work I own",permissionRef="synthetic",text="Example",course="private",ksas=[{"name":"private"}])
+        p.write_text(json.dumps(dict(schema="student-hub-sources/2",sources=[base,dict(base,id="bad",basis=[]),dict(base,id="bad2",title={})],ksas=[{"name":"private","type":"Skill"}])),encoding="utf-8")
+        l=Library(p)
+        self.assertEqual([s["id"] for s in l.list_sources()],["safe"])
+        self.assertNotIn("course",l.citation("safe"))
+        self.assertEqual(l.ksas(),[])
 if __name__=="__main__": unittest.main()

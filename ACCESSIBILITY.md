@@ -1,0 +1,3 @@
+# Accessibility audit (static inspection only)
+
+Baseline index.html includes responsive CSS, safe-area footer, sticky header, minimum 44px controls and reduced-motion media rule. These are implementation observations, not confirmed behavior. WCAG 2.2 AA target: reflow, contrast, keyboard access, focus not obscured, name/role/value, labels, live status, target size, error identification and text resizing. Test 320px, 375×667, 667×375, 390×844, tablet, laptop, desktop; 75–150% application zoom plus browser zoom; Safari, Chrome, Edge, Firefox; VoiceOver/NVDA. Test persistent disclaimer and GPA in every student section, keyboard and safe-area behavior. No screenshots or assistive-tech results yet. Do not certify accessibility.

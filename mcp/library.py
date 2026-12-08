@@ -21,28 +21,34 @@ class Library:
         if path.stat().st_size > 10_000_000:
             raise ValueError("Snapshot exceeds 10 MB.")
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or data.get("schema") != "student-hub-sources/1":
+        if not isinstance(data, dict) or data.get("schema") != "student-hub-sources/2":
             raise ValueError("Unsupported snapshot.")
         self.sources = {}
-        for s in data.get("sources", []):
+        records = data.get("sources", [])
+        if not isinstance(records, list) or len(records) > 1000:
+            raise ValueError("Invalid source list or too many sources.")
+        for s in records:
             if (isinstance(s, dict) and s.get("enabled") is True
                 and s.get("confirmed") is True and s.get("demoApproved") is True
                 and s.get("rights") == "permitted"
-                and s.get("basis") in PERMISSION_BASES
+                and isinstance(s.get("basis"), str) and s["basis"] in PERMISSION_BASES
                 and isinstance(s.get("permissionRef"), str) and bool(s["permissionRef"].strip())
                 and public_url(s.get("url"))
-                and isinstance(s.get("id"), str) and isinstance(s.get("text"), str)
+                and isinstance(s.get("id"), str) and 0 < len(s["id"]) <= 160
+                and all(isinstance(s.get(k, ""), str) and len(s.get(k, "")) <= 1000
+                        for k in ("title", "category", "provider", "locator", "permissionRef", "url"))
+                and isinstance(s.get("text"), str)
                 and s["text"].strip() and len(s["text"]) <= 50000):
                 if s["id"] in self.sources:
                     raise ValueError("Duplicate source ID.")
-                self.sources[s["id"]] = s
-        self.ksa_data = data.get("ksas", [])
+                self.sources[s["id"]] = {k: s.get(k, "") for k in ("id", "title", "category", "provider", "locator", "url", "basis", "permissionRef", "text")}
+        # Academic metadata is intentionally outside the v2 export boundary.
     def citation(self, source_id):
         s = self.sources.get(source_id)
         if s is None:
             raise ValueError("Source unavailable or not permitted in this snapshot.")
         return {k: s.get(k, "") for k in
-                ("id", "title", "category", "course", "provider", "locator", "url")}
+                ("id", "title", "category", "provider", "locator", "url")}
     def permission(self, source_id):
         self.citation(source_id)
         return {"source_id": source_id, "access": "snapshot permitted",
@@ -50,8 +56,9 @@ class Library:
                 "reference": self.sources[source_id]["permissionRef"],
                 "notice": "Student declaration; publisher rights not independently verified"}
     def list_sources(self, course=""):
-        return [self.citation(k) for k,s in self.sources.items()
-                if not course or str(s.get("course","")).casefold() == course.casefold()]
+        if course:
+            return []  # Course metadata is excluded from demonstration exports.
+        return [self.citation(k) for k in self.sources]
     def read(self, source_id, offset=0, length=1200):
         citation = self.citation(source_id)
         text = self.sources[source_id]["text"]
@@ -74,11 +81,5 @@ class Library:
                     break
         return results
     def ksas(self, course=""):
-        # Public prototype: do not disclose course IDs, scores, dates or assessment evidence.
-        if course or not isinstance(self.ksa_data, list):
-            return []
-        return [{"name": k["name"], "type": k["type"],
-                 "status": "self-reported generic learning topic, not verified mastery"}
-                for k in self.ksa_data[:200] if isinstance(k, dict)
-                and isinstance(k.get("name"), str) and 0 < len(k["name"]) <= 160
-                and k.get("type") in ("Knowledge", "Skill", "Ability")]
+        # Compatibility endpoint: never return academic records from a snapshot.
+        return []
