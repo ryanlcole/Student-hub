@@ -1,0 +1,66 @@
+name: Student Hub isolated audit
+on:
+  push:
+    branches: ['audit/student-hub']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/audit/student-hub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify checkout and capture source manifest
+        run: |
+          mkdir -p "$RUNNER_TEMP/audit-evidence"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/audit-evidence/commit.txt"
+          git ls-tree -r HEAD > "$RUNNER_TEMP/audit-evidence/git-tree.txt"
+          python - <<'PY'
+          import subprocess,pathlib,hashlib
+          for line in subprocess.check_output(['git','ls-tree','-r','-z','HEAD']).split(b'\0'):
+              if not line: continue
+              info,path=line.split(b'\t',1)
+              mode,kind,expected=info.split()
+              if kind!=b'blob': continue
+              raw=pathlib.Path(path.decode()).read_bytes()
+              actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert actual==expected.decode(),path
+          print('All tracked blobs verified')
+          PY
+          git archive --format=zip HEAD > "$RUNNER_TEMP/audit-evidence/source.zip"
+      - name: JS and Python component tests
+        run: |
+          set -o pipefail
+          { node --check app.js && node --check lab.js && node tests/lab.test.cjs && node tests/app-components.test.cjs && (cd mcp && python -m unittest -v test_library); } 2>&1 | tee "$RUNNER_TEMP/audit-evidence/components.txt"
+      - name: Install test-only browser and MCP dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/audit-venv"
+          "$RUNNER_TEMP/audit-venv/bin/pip" install 'playwright==1.51.0' -r mcp/requirements.txt
+          "$RUNNER_TEMP/audit-venv/bin/python" -m playwright install --with-deps chromium firefox webkit
+          "$RUNNER_TEMP/audit-venv/bin/pip" list --format=json > "$RUNNER_TEMP/audit-evidence/packages.json"
+          "$RUNNER_TEMP/audit-venv/bin/python" - <<'PY' > "$RUNNER_TEMP/audit-evidence/licenses.json"
+          import importlib.metadata as m,json
+          print(json.dumps([{'name':d.metadata['Name'],'version':d.version,'license':d.metadata.get('License-Expression') or d.metadata.get('License'),'classifiers':d.metadata.get_all('Classifier') or []} for d in m.distributions()],indent=2))
+          PY
+      - name: Actual browser and MCP tests
+        if: always()
+        run: |
+          set +e
+          "$RUNNER_TEMP/audit-venv/bin/python" tests/browser_phase2.py --out "$RUNNER_TEMP/audit-evidence/browser"
+          browser=$?
+          "$RUNNER_TEMP/audit-venv/bin/python" tests/mcp_runtime.py > "$RUNNER_TEMP/audit-evidence/mcp-runtime.txt" 2>&1
+          mcp=$?
+          cat "$RUNNER_TEMP/audit-evidence/mcp-runtime.txt"
+          echo "browser=$browser mcp=$mcp" | tee "$RUNNER_TEMP/audit-evidence/status.txt"
+          test "$browser" = 0 && test "$mcp" = 0
+      - name: Upload evidence only (no deployment)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-hub-audit-evidence
+          path: ${{ runner.temp }}/audit-evidence
+          retention-days: 7
