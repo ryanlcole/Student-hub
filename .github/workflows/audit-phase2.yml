@@ -54,11 +54,13 @@ jobs:
           set +e
           "$RUNNER_TEMP/audit-venv/bin/python" tests/browser_phase2.py --out "$RUNNER_TEMP/audit-evidence/browser"
           browser=$?
+          "$RUNNER_TEMP/audit-venv/bin/python" tests/browser_interactions.py --out "$RUNNER_TEMP/audit-evidence/browser-interactions.json"
+          interactions=$?
           "$RUNNER_TEMP/audit-venv/bin/python" tests/mcp_runtime.py > "$RUNNER_TEMP/audit-evidence/mcp-runtime.txt" 2>&1
           mcp=$?
           cat "$RUNNER_TEMP/audit-evidence/mcp-runtime.txt"
-          echo "browser=$browser mcp=$mcp" | tee "$RUNNER_TEMP/audit-evidence/status.txt"
-          test "$browser" = 0 && test "$mcp" = 0
+          echo "browser=$browser interactions=$interactions mcp=$mcp" | tee "$RUNNER_TEMP/audit-evidence/status.txt"
+          test "$browser" = 0 && test "$interactions" = 0 && test "$mcp" = 0
       - name: Upload evidence only (no deployment)
         if: always()
         uses: actions/upload-artifact@v4

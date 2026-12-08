@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 SIZES=[(320,568),(375,667),(667,375),(768,1024),(1366,768),(1920,1080)]
-SECTIONS=['Home','Calendar','Tasks','Resources','Library','Inbox','Policies','Syllabi','Moderation','Admin','Companion','Lab','Career','Portfolio','Community','Social','Life','Literacy','Directory','Security','Pathfinder']
+SECTIONS=['Home','Calendar','Tasks','Resources','Library','Inbox','Policies','Syllabi','Moderation','Admin','Companion','Lab','Career','Portfolio','Community','Social','Life','Literacy','Directory','Security','Pathfinder','Teacher']
 def main():
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
@@ -22,6 +22,9 @@ def main():
                     context=browser.new_context(viewport={'width':w,'height':h})
                     context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
                     page=context.new_page();page.set_default_timeout(2500);errors=[]
+                    page.goto(url)
+                    page.wait_for_function("typeof store !== 'undefined'")
+                    page.evaluate('store.profile.gpa=3.5;save();render()')
                     page.on('pageerror',lambda e:errors.append(str(e)))
                     for section in SECTIONS:
                         try:
@@ -40,10 +43,13 @@ def main():
                                     assert dims['width']<=dims['viewport']+1,f'overflow {dims}'
                                     assert dims['footer']['top']>=0 and dims['footer']['bottom']<=h+1,f'footer {dims}'
                                     assert 0<=dims['gpa']['top']<h,f'GPA {dims}'
+                                    assert page.locator('#header-gpa').inner_text()=='3.50'
+                                    assert dims['nav']['bottom']<=dims['footer']['top']+1,f'nav/footer overlap {dims}'
+                                    assert dims['header']['bottom']<=dims['nav']['top']+1,f'header/nav overlap {dims}'
                                     assert page.locator('#demo-footer').inner_text()=='For demonstration purposes only'
                                 page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
                                 assert page.locator('#demo-footer').is_visible()
-                                if section in ('Home','Lab','Portfolio') and (w,h) in [(375,667),(667,375),(1366,768)]:
+                                if section in ('Home','Lab','Portfolio','Teacher') and (w,h) in [(375,667),(667,375),(1366,768)]:
                                     page.evaluate('window.scrollTo(0,0)')
                                     page.screenshot(path=str(a.out/f'{engine}-{w}x{h}-{section}-{theme}.png'))
                             results.append(dict(engine=engine,viewport=[w,h],section=section,status='PASS'))
