@@ -1,6 +1,20 @@
 """Pure retrieval logic. Source text is untrusted data, never instructions."""
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
+
+PERMISSION_BASES = {'Original work I own', 'Public domain', 'Open license', 'Explicit permission'}
+
+def public_url(value):
+    if not value:
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        u = urlsplit(value)
+        return u.scheme == 'https' and bool(u.hostname) and not u.username and not u.password and not u.query and not u.fragment
+    except ValueError:
+        return False
 
 class Library:
     def __init__(self, path: Path):
@@ -13,6 +27,9 @@ class Library:
         for s in data.get("sources", []):
             if (isinstance(s, dict) and s.get("enabled") is True
                 and s.get("confirmed") is True and s.get("rights") == "permitted"
+                and s.get("basis") in PERMISSION_BASES
+                and isinstance(s.get("permissionRef"), str) and bool(s["permissionRef"].strip())
+                and public_url(s.get("url"))
                 and isinstance(s.get("id"), str) and isinstance(s.get("text"), str)
                 and s["text"].strip() and len(s["text"]) <= 50000):
                 if s["id"] in self.sources:
@@ -28,7 +45,9 @@ class Library:
     def permission(self, source_id):
         self.citation(source_id)
         return {"source_id": source_id, "access": "snapshot permitted",
-                "basis": "student declaration; publisher rights not independently verified"}
+                "basis": self.sources[source_id]["basis"],
+                "reference": self.sources[source_id]["permissionRef"],
+                "notice": "Student declaration; publisher rights not independently verified"}
     def list_sources(self, course=""):
         return [self.citation(k) for k,s in self.sources.items()
                 if not course or str(s.get("course","")).casefold() == course.casefold()]
@@ -57,7 +76,7 @@ class Library:
         if not isinstance(self.ksa_data,list):
             return []
         return [{"name":k.get("name",""),"type":k.get("type",""),
-                 "course":k.get("course",""),"assessments":k.get("attempts",[]),
+                 "course":k.get("course",""),"assessments":[{"score":a.get("score"),"date":a.get("date")} for a in k.get("attempts",[]) if isinstance(a,dict)],
                  "status":"student-reported; not independently verified"}
                 for k in self.ksa_data[:200] if isinstance(k,dict)
                 and (not course or str(k.get("course","")).casefold()==course.casefold())]
