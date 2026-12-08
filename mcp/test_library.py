@@ -1,0 +1,28 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from library import Library
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        p=Path(self.tmp.name)/"snapshot.json"
+        base=dict(title="Practice",course="EET",rights="permitted",confirmed=True,enabled=True,text="Ohm's law relates voltage and current.")
+        p.write_text(json.dumps(dict(schema="student-hub-sources/1",sources=[
+            dict(base,id="ok"),dict(base,id="off",enabled=False),
+            dict(base,id="pending",rights="pending"),dict(base,id="unconfirmed",confirmed=False)])),encoding="utf-8")
+        self.lib=Library(p)
+    def test_gate(self):
+        self.assertEqual([x["id"] for x in self.lib.list_sources()],["ok"])
+        for k in ("off","pending","unconfirmed","missing"):
+            with self.assertRaises(ValueError): self.lib.read(k)
+    def test_search(self):
+        self.assertEqual(len(self.lib.search("voltage","eet")),1)
+        self.assertEqual(self.lib.search("voltage","other"),[])
+    def test_bounds(self):
+        with self.assertRaises(ValueError): self.lib.read("ok",0,2001)
+        with self.assertRaises(ValueError): self.lib.read("ok",-1)
+    def test_citation(self):
+        self.assertNotIn("text",self.lib.citation("ok"))
+if __name__=="__main__": unittest.main()
