@@ -41,4 +41,16 @@ class Tests(unittest.TestCase):
         self.assertEqual([s["id"] for s in l.list_sources()],["safe"])
         self.assertNotIn("course",l.citation("safe"))
         self.assertEqual(l.ksas(),[])
+    def test_private_links_and_metadata(self):
+        p=Path(self.tmp.name)/'private.json'
+        base=dict(id='safe',title='Practice',rights='permitted',confirmed=True,enabled=True,demoApproved=True,basis='Original work I own',permissionRef='synthetic',text='literal a+b')
+        records=[base,dict(base,id='loop',url='https://127.0.0.1/'),dict(base,id='local',url='https://host.local/'),dict(base,id='email',title='demo@example.org'),dict(base,id='secret',text='sample password')]
+        p.write_text(json.dumps(dict(schema='student-hub-sources/2',sources=records)))
+        l=Library(p)
+        self.assertEqual([x['id'] for x in l.list_sources()],['safe'])
+        self.assertEqual(len(l.search('a+b')),1)
+        self.assertEqual(l.search('a.*b'),[])
+        for args in [(True,1),(0,False),(0,1.5)]:
+            with self.assertRaises(ValueError): l.read('safe',*args)
+        with self.assertRaises(ValueError): l.search('a',limit=True)
 if __name__=="__main__": unittest.main()

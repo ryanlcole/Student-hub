@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../lab.js'),'utf8');
+const hook='return {render,click,submit};';
+assert.equal(src.split(hook).length,2);
+const lab=new Function(src.replace(hook,'return {render,click,submit,scopeSampling,meterValues,graphFn,rat,dec,mul,div,add,display,wave};')+'\nreturn StudentLab;')();
+const eq=(a,b)=>assert.deepEqual(a,b);
+eq(lab.meterValues({r1:20,r2:70,voltage:9,power:true}),{total:[90n,1n],i:[1n,10n],v1:[2n,1n],v2:[7n,1n]});
+eq(lab.meterValues({r1:1000,r2:1000,voltage:5,power:true}).i,[1n,400n]);
+eq(lab.meterValues({r1:1000,r2:1000,voltage:5,power:false}).i,[0n,1n]);
+eq(lab.scopeSampling({ms:100,hz:10000}),{duration:1,rate:400,points:0.04,underNyquist:true,insufficient:true});
+eq(lab.scopeSampling({ms:1,hz:1000}),{duration:.01,rate:40000,points:40,underNyquist:false,insufficient:false});
+eq(lab.graphFn({kind:'quadratic',a:2,b:3,c:4})(2),18);
+eq(lab.graphFn({kind:'linear',a:2,b:3})(2),7);
+assert(Math.abs(lab.graphFn({kind:'sine',a:2,b:1,c:0})(Math.PI/2)-2)<1e-12);
+assert(Math.abs(lab.wave({shape:'sine',amp:2,hz:1000,offset:1},.00025)-3)<1e-12);
+lab.click({dataset:{labTool:'capacitor'}});assert(lab.render().includes('500.000 μC · E = 1250.000 μJ'));
+lab.click({dataset:{labTool:'scope'}});lab.submit({get:k=>({shape:'sine',amp:'2',hz:'10000',offset:'0',ms:'100'})[k]??null});assert(lab.render().includes('Trace withheld'));
+console.log('PASS: 11 scientific model/trace cases (ideal simulation only)');

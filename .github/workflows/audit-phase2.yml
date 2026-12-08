@@ -35,7 +35,7 @@ jobs:
       - name: JS and Python component tests
         run: |
           set -o pipefail
-          { node --check app.js && node --check lab.js && node tests/lab.test.cjs && node tests/app-components.test.cjs && (cd mcp && python -m unittest -v test_library); } 2>&1 | tee "$RUNNER_TEMP/audit-evidence/components.txt"
+          { node --check app.js && node --check lab.js && node tests/lab.test.cjs && node tests/science.test.cjs && node tests/app-components.test.cjs && (cd mcp && python -m unittest -v test_library); } 2>&1 | tee "$RUNNER_TEMP/audit-evidence/components.txt"
       - name: Install test-only browser and MCP dependencies
         run: |
           python -m venv "$RUNNER_TEMP/audit-venv"
