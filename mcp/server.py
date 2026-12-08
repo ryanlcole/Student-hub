@@ -43,7 +43,7 @@ def get_course_sources(course: str) -> list[dict]:
 
 @mcp.tool()
 def list_ksas(course: str = "") -> list[dict]:
-    """Read self-reported KSA assessment history; not official grades or certification."""
+    """Read generic self-reported KSA topics only; no grades, dates or course records."""
     return lib().ksas(course)
 
 if __name__ == "__main__":
